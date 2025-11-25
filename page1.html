@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SVG 加法學習遊戲</title>
+    <!-- 載入 Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* 使用一個可愛且易讀的字體 */
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Fredoka', cursive;
+            background-color: #f0f4f8; /* 淺藍灰色背景 */
+        }
+        
+        .card-shadow {
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 自定義按鈕樣式 */
+        .btn-primary {
+            background-color: #4f46e5;
+            transition: all 0.2s ease;
+        }
+        .btn-primary:hover {
+            background-color: #4338ca;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.4);
+        }
+        .btn-success {
+            background-color: #10b981;
+        }
+        .btn-success:hover {
+            background-color: #059669;
+        }
+
+        /* SVG 容器 */
+        #svg-container {
+            width: 100%;
+            height: 350px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            transition: transform 0.3s ease;
+        }
+    </style>
+</head>
+<body class="flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl bg-white p-8 rounded-xl card-shadow text-gray-800">
+        <!-- 標題 -->
+        <h1 class="text-4xl font-bold text-center mb-6 text-indigo-600">
+            加法星球大冒險
+        </h1>
+
+        <!-- SVG 視覺化區域 -->
+        <div id="svg-container" class="mb-6 p-4 border border-gray-200">
+            <svg id="addition-svg" width="100%" height="100%" viewBox="0 0 800 300" xmlns="http://www.w3.org/2000/svg">
+                <!-- SVG 內容將由 JavaScript 動態生成 -->
+                <text x="400" y="150" text-anchor="middle" font-size="30" fill="#a0a0a0">點擊「新題目」開始學習</text>
+            </svg>
+        </div>
+
+        <!-- 問題與輸入區域 -->
+        <div class="flex flex-col items-center space-y-4">
+            
+            <!-- 問題顯示 -->
+            <div id="question-display" class="text-5xl font-extrabold text-gray-700">
+                ? + ? = ?
+            </div>
+
+            <!-- 輸入與檢查 -->
+            <div class="flex space-x-3 w-full max-w-xs">
+                <input type="number" id="answer-input" class="flex-grow p-3 border-2 border-indigo-300 rounded-lg text-2xl text-center focus:border-indigo-500 transition" placeholder="輸入答案" max="20">
+                <button id="check-btn" class="btn-primary text-white font-semibold py-3 px-6 rounded-lg text-lg" onclick="checkAnswer()" disabled>
+                    檢查
+                </button>
+            </div>
+
+            <!-- 結果訊息 -->
+            <div id="result-message" class="text-xl h-8 font-semibold">
+                <!-- 訊息顯示在這裡 -->
+            </div>
+
+            <!-- 控制按鈕 -->
+            <button id="new-question-btn" class="btn-success text-white font-semibold py-3 px-8 rounded-lg text-lg mt-4" onclick="generateQuestion()">
+                新題目
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // --- 遊戲狀態與變數 ---
+        let num1, num2;
+        let isAnswerChecked = false;
+        
+        // --- DOM 元素引用 ---
+        const svg = document.getElementById('addition-svg');
+        const questionDisplay = document.getElementById('question-display');
+        const answerInput = document.getElementById('answer-input');
+        const checkBtn = document.getElementById('check-btn');
+        const newQuestionBtn = document.getElementById('new-question-btn');
+        const resultMessage = document.getElementById('result-message');
+        const svgContainer = document.getElementById('svg-container');
+
+        // --- SVG 繪圖函式 ---
+
+        /**
+         * 清空 SVG 畫布
+         */
+        function clearSVG() {
+            while (svg.lastChild) {
+                svg.removeChild(svg.lastChild);
+            }
+        }
+
+        /**
+         * 在指定位置繪製圓點組
+         * @param {number} count 圓點數量
+         * @param {number} startX 起始 X 座標 (0-800)
+         * @param {number} color 顏色 (e.g., "#ff6666")
+         * @param {string} groupId 組 ID
+         */
+        function drawGroup(count, startX, color, groupId) {
+            const dotSize = 20; // 圓點半徑
+            const dotsPerRow = 5;
+            const spacing = 10;
+            const containerY = 150; // 垂直中心
+
+            // 創建 G 元素作為組
+            const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+            group.setAttribute('id', groupId);
+            group.setAttribute('fill', color);
+            group.setAttribute('opacity', '0.9');
+            
+            // 根據數量繪製圓點
+            for (let i = 0; i < count; i++) {
+                const row = Math.floor(i / dotsPerRow);
+                const col = i % dotsPerRow;
+
+                // 計算圓點的相對位置
+                const x = col * (dotSize * 2 + spacing);
+                const y = row * (dotSize * 2 + spacing);
+
+                const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                circle.setAttribute('cx', x);
+                circle.setAttribute('cy', y);
+                circle.setAttribute('r', dotSize);
+                
+                // 動畫效果：圓點彈跳入景
+                circle.style.transition = 'all 0.5s ease-out';
+                circle.style.transform = 'translateY(100px)';
+                
+                group.appendChild(circle);
+            }
+
+            // 計算組的總寬度和起始 X 座標的偏移量
+            const groupWidth = Math.min(count, dotsPerRow) * (dotSize * 2 + spacing) - spacing;
+            const translateX = startX - groupWidth / 2; // 將組居中於 startX
+            const translateY = containerY - ((Math.ceil(count / dotsPerRow) * (dotSize * 2 + spacing)) - spacing) / 2;
+            
+            group.setAttribute('transform', `translate(${translateX}, ${translateY})`);
+            svg.appendChild(group);
+
+            // 觸發入景動畫
+            setTimeout(() => {
+                Array.from(group.children).forEach( (circle, index) => {
+                    setTimeout(() => {
+                        circle.style.transform = 'translateY(0)';
+                    }, index * 50);
+                });
+            }, 100);
+        }
+
+        /**
+         * 視覺化加法：將第二組移動到第一組旁邊
+         */
+        function visualizeAddition() {
+            const group1 = document.getElementById('group1');
+            const group2 = document.getElementById('group2');
+            
+            if (!group1 || !group2) return;
+
+            // 獲取第一組的邊界資訊
+            const bbox1 = group1.getBBox();
+            
+            // 計算目標 X 座標：在第一組右側留一點間距
+            const targetX = bbox1.x + bbox1.width + 40; 
+            
+            // 獲取第二組的當前 transform 
+            const currentTransform = group2.getAttribute('transform');
+            
+            // 解析當前的 translate 值
+            const match = currentTransform.match(/translate\(([^,]+),\s*([^)]+)\)/);
+            if (!match) return;
+
+            const currentY = parseFloat(match[2]);
+            
+            // 創建新的 transform 矩陣
+            group2.style.transition = 'transform 1s ease-in-out';
+            group2.setAttribute('transform', `translate(${targetX}, ${currentY})`);
+        }
+
+
+        // --- 遊戲邏輯函式 ---
+
+        /**
+         * 生成新的加法題目
+         */
+        function generateQuestion() {
+            // 隨機生成 1-10 之間的數字
+            num1 = Math.floor(Math.random() * 9) + 1;
+            num2 = Math.floor(Math.random() * 9) + 1;
+            
+            // 確保總和不大於 20，適合初階學習
+            if (num1 + num2 > 18) {
+                // 重新調整數字，例如將其中一個減小
+                if (num1 > num2) {
+                    num1 = 18 - num2 - 1;
+                } else {
+                    num2 = 18 - num1 - 1;
+                }
+            }
+
+            // 重設 UI
+            clearSVG();
+            questionDisplay.textContent = `${num1} + ${num2} = ?`;
+            answerInput.value = '';
+            answerInput.disabled = false;
+            checkBtn.disabled = false;
+            newQuestionBtn.disabled = true;
+            resultMessage.textContent = '';
+            resultMessage.className = 'text-xl h-8 font-semibold';
+            isAnswerChecked = false;
+            svgContainer.style.transform = 'scale(1)';
+
+            // 視覺化數字
+            // 數字 1 在左側 (X=200)，數字 2 在右側 (X=600)
+            drawGroup(num1, 250, "#f97316", "group1"); // 橙色
+            drawGroup(num2, 550, "#10b981", "group2"); // 綠色
+        }
+
+        /**
+         * 檢查玩家的答案
+         */
+        function checkAnswer() {
+            if (isAnswerChecked) return;
+
+            const userAnswer = parseInt(answerInput.value);
+            const correctAnswer = num1 + num2;
+            
+            if (isNaN(userAnswer)) {
+                resultMessage.textContent = '請輸入一個數字！';
+                resultMessage.className = 'text-xl h-8 font-semibold text-red-500';
+                return;
+            }
+
+            if (userAnswer === correctAnswer) {
+                // 正確答案
+                resultMessage.textContent = '✅ 太棒了！答案正確！';
+                resultMessage.className = 'text-xl h-8 font-semibold text-green-600 animate-pulse';
+                questionDisplay.textContent = `${num1} + ${num2} = ${correctAnswer}`;
+                
+                // 執行視覺化加法步驟
+                visualizeAddition();
+
+                // 禁用輸入和檢查按鈕
+                answerInput.disabled = true;
+                checkBtn.disabled = true;
+                newQuestionBtn.disabled = false;
+                isAnswerChecked = true;
+                
+            } else {
+                // 錯誤答案
+                resultMessage.textContent = '❌ 答案不對哦，再試試看！';
+                resultMessage.className = 'text-xl h-8 font-semibold text-red-600';
+                // 輕微晃動 SVG 容器作為提示
+                svgContainer.style.transform = 'translateX(5px)';
+                setTimeout(() => svgContainer.style.transform = 'translateX(-5px)', 100);
+                setTimeout(() => svgContainer.style.transform = 'translateX(0)', 200);
+            }
+        }
+
+        // --- 初始化 ---
+        window.onload = function() {
+            // 載入時先生成一個題目
+            generateQuestion();
+
+            // 允許按 Enter 鍵檢查答案
+            answerInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter' && !checkBtn.disabled) {
+                    checkAnswer();
+                }
+            });
+        };
+    </script>
+</body>
+</html>
